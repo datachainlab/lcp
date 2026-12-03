@@ -191,6 +191,6 @@ message ConsensusState {
   // Please check the state ID details: <https://docs.lcp.network/protocol/elc#state-id>
   bytes state_id = 1;
   // The timestamp of the target chain's block corresponding to the consensus height,
-  // expressed in UNIX time (seconds).
+  // expressed in UNIX time (nanoseconds).
   uint64 timestamp = 2;
 }
