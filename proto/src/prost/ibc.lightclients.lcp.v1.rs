@@ -208,7 +208,7 @@ pub struct ConsensusState {
     #[prost(bytes = "vec", tag = "1")]
     pub state_id: ::prost::alloc::vec::Vec<u8>,
     /// The timestamp of the target chain's block corresponding to the consensus height,
-    /// expressed in UNIX time (seconds).
+    /// expressed in UNIX time (nanoseconds).
     #[prost(uint64, tag = "2")]
     pub timestamp: u64,
 }

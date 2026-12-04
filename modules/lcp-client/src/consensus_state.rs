@@ -25,7 +25,9 @@ impl From<ConsensusState> for RawConsensusState {
     fn from(value: ConsensusState) -> Self {
         RawConsensusState {
             state_id: value.state_id.to_vec(),
-            timestamp: value.timestamp.as_unix_timestamp_secs(),
+            // UNIX time in nanoseconds, consistent with lcp-go and lcp-solidity
+            timestamp: u64::try_from(value.timestamp.as_unix_timestamp_nanos())
+                .expect("consensus state timestamp overflows u64 nanoseconds"),
         }
     }
 }
@@ -36,9 +38,7 @@ impl TryFrom<RawConsensusState> for ConsensusState {
     fn try_from(raw: RawConsensusState) -> Result<Self, Self::Error> {
         Ok(ConsensusState {
             state_id: raw.state_id.as_slice().try_into().unwrap(),
-            timestamp: Time::from_unix_timestamp_nanos(
-                (raw.timestamp as u128).checked_mul(1_000_000_000).unwrap(),
-            )?,
+            timestamp: Time::from_unix_timestamp_nanos(raw.timestamp.into())?,
         })
     }
 }
@@ -65,5 +65,23 @@ impl TryFrom<Any> for ConsensusState {
             }
             type_url => Err(Error::unexpected_client_type(type_url.to_owned())),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_consensus_state_timestamp_is_nanos() {
+        let nanos: u128 = 1_700_000_000_123_456_789;
+        let cs = ConsensusState {
+            state_id: Default::default(),
+            timestamp: Time::from_unix_timestamp_nanos(nanos).unwrap(),
+        };
+        let raw = RawConsensusState::from(cs.clone());
+        assert_eq!(raw.timestamp as u128, nanos);
+        assert_eq!(ConsensusState::try_from(raw).unwrap(), cs);
+        assert_eq!(ConsensusState::try_from(Any::from(cs.clone())).unwrap(), cs);
     }
 }
